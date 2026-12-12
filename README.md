@@ -8,7 +8,8 @@
 API REST de una billetera digital en soles (al estilo de las apps de pagos entre personas): registro de usuarios, cuenta
 con saldo, recargas, **transferencias seguras entre cuentas**, historial paginado y panel de administración.
 
-> 🌐 **Demo en vivo:** _pendiente de despliegue_ · [Swagger UI](#) · [Health check](#)
+> 🌐 **Demo en vivo:** [mollet-api.onrender.com](https://mollet-api.onrender.com) · [Swagger UI](https://mollet-api.onrender.com/swagger-ui/index.html) · [Health check](https://mollet-api.onrender.com/actuator/health)
+> _Plan gratuito: si estuvo inactiva, la primera petición tarda ~1 minuto en despertar._
 >
 > El plan gratuito "duerme" el servicio tras 15 minutos sin uso: la primera petición puede tardar ~1 minuto.
 
