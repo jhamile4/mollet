@@ -1,0 +1,499 @@
+Summary,Issue Type,Priority,Labels,Labels,Description
+Plan de pruebas · Mollet API v1,Task,High,plan-de-pruebas,,"*Alcance:* API REST de Mollet v1: autenticación, cuenta y recargas, transferencias (idempotencia y reglas de negocio), administración y rendimiento.
+
+*Fuera de alcance:* interfaz web (Mollet es solo API), seguridad avanzada (pentesting).
+
+*Tipos de prueba:*
+* Funcionales de API: Postman + Newman (29 casos, 62 validaciones), automatizadas en GitHub Actions.
+* Estrés: k6 (50 usuarios concurrentes).
+* Unitarias e integración: JUnit 5, Mockito y Testcontainers (38 pruebas, a cargo de desarrollo).
+
+*Entornos:* local con Docker Compose (PostgreSQL 17 + API) y CI en GitHub Actions. Producción (Render + Neon) solo para pruebas de humo.
+
+*Criterios de salida:* 100 % de casos ejecutados, 0 fallas en casos de prioridad alta, umbrales de k6 cumplidos.
+
+*Resultado:* 30 de 30 casos pasaron. Sin bugs abiertos."
+CP-01 · La API está arriba,Task,Medium,caso-de-prueba,salud,"*Precondiciones:* API levantada.
+
+*Pasos:*
+1. Enviar GET /actuator/health
+
+*Resultado esperado:*
+* Responde 200
+* Estado UP
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-02 · Registrar a Ana (usuario A),Task,Medium,caso-de-prueba,autenticacion,"*Precondiciones:* API levantada. Correos de prueba nuevos en cada corrida.
+
+*Pasos:*
+1. Enviar POST /api/v1/auth/register
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""email"": ""qa-ana-{{runId}}@mollet.dev"",
+  ""password"": ""ClaveSegura123"",
+  ""fullName"": ""Ana QA""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 201
+* Devuelve un token Bearer
+* Responde en menos de 2 s
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-03 · Registrar a Bruno (usuario B),Task,Medium,caso-de-prueba,autenticacion,"*Precondiciones:* API levantada. Correos de prueba nuevos en cada corrida.
+
+*Pasos:*
+1. Enviar POST /api/v1/auth/register
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""email"": ""qa-bruno-{{runId}}@mollet.dev"",
+  ""password"": ""ClaveSegura123"",
+  ""fullName"": ""Bruno QA""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 201
+* Devuelve un token Bearer
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-04 · No permite un correo repetido,Task,Medium,caso-de-prueba,autenticacion,"*Precondiciones:* API levantada. Correos de prueba nuevos en cada corrida.
+
+*Pasos:*
+1. Enviar POST /api/v1/auth/register
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""email"": ""qa-ana-{{runId}}@mollet.dev"",
+  ""password"": ""OtraClave123"",
+  ""fullName"": ""Ana Copia""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 409
+* Error en formato ProblemDetail con código EMAIL_ALREADY_REGISTERED
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-05 · Valida los datos del registro,Task,Medium,caso-de-prueba,autenticacion,"*Precondiciones:* API levantada. Correos de prueba nuevos en cada corrida.
+
+*Pasos:*
+1. Enviar POST /api/v1/auth/register
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""email"": ""no-es-un-correo"",
+  ""password"": ""corta"",
+  ""fullName"": ""X""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 400
+* Error en formato ProblemDetail con código VALIDATION_ERROR
+* Indica qué campos fallaron
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-06 · Login correcto,Task,Medium,caso-de-prueba,autenticacion,"*Precondiciones:* API levantada. Correos de prueba nuevos en cada corrida.
+
+*Pasos:*
+1. Enviar POST /api/v1/auth/login
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""email"": ""qa-ana-{{runId}}@mollet.dev"",
+  ""password"": ""ClaveSegura123""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 200
+* Devuelve un token Bearer
+* Responde en menos de 2 s
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-07 · Login con contraseña incorrecta,Task,High,caso-de-prueba,autenticacion,"*Precondiciones:* API levantada. Correos de prueba nuevos en cada corrida.
+
+*Pasos:*
+1. Enviar POST /api/v1/auth/login
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""email"": ""qa-ana-{{runId}}@mollet.dev"",
+  ""password"": ""ClaveEquivocada1""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 401
+* Error en formato ProblemDetail con código INVALID_CREDENTIALS
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-08 · Sin token no deja entrar,Task,High,caso-de-prueba,cuenta,"*Precondiciones:* Usuarios Ana y Bruno registrados (casos de Autenticación).
+
+*Pasos:*
+1. Enviar GET /api/v1/accounts/me
+
+*Resultado esperado:*
+* Responde 401
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-09 · Ver la cuenta de Bruno,Task,Medium,caso-de-prueba,cuenta,"*Precondiciones:* Usuarios Ana y Bruno registrados (casos de Autenticación).
+
+*Pasos:*
+1. Enviar GET /api/v1/accounts/me con los headers: Authorization
+
+*Resultado esperado:*
+* Responde 200
+* Cuenta nueva en soles, activa y con saldo 0
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-10 · Ver la cuenta de Ana,Task,Medium,caso-de-prueba,cuenta,"*Precondiciones:* Usuarios Ana y Bruno registrados (casos de Autenticación).
+
+*Pasos:*
+1. Enviar GET /api/v1/accounts/me con los headers: Authorization
+
+*Resultado esperado:*
+* Responde 200
+* Número de cuenta de 14 dígitos
+* Límite diario de S/ 500
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-11 · Recargar S/ 200 a Ana,Task,Medium,caso-de-prueba,cuenta,"*Precondiciones:* Usuarios Ana y Bruno registrados (casos de Autenticación).
+
+*Pasos:*
+1. Enviar POST /api/v1/accounts/me/deposits con los headers: Authorization
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""amount"": 200.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 201
+* Registra un ingreso de S/ 200
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-12 · No permite recargar más de S/ 5000,Task,Medium,caso-de-prueba,cuenta,"*Precondiciones:* Usuarios Ana y Bruno registrados (casos de Autenticación).
+
+*Pasos:*
+1. Enviar POST /api/v1/accounts/me/deposits con los headers: Authorization
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""amount"": 5000.01
+}
+{code}
+
+*Resultado esperado:*
+* Responde 422
+* Error en formato ProblemDetail con código DEPOSIT_LIMIT_EXCEEDED
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-13 · No permite recargar 0,Task,Medium,caso-de-prueba,cuenta,"*Precondiciones:* Usuarios Ana y Bruno registrados (casos de Autenticación).
+
+*Pasos:*
+1. Enviar POST /api/v1/accounts/me/deposits con los headers: Authorization
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""amount"": 0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 400
+* Error en formato ProblemDetail con código VALIDATION_ERROR
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-14 · Transferir S/ 30 de Ana a Bruno,Task,High,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountB}}"",
+  ""amount"": 30.0,
+  ""description"": ""Prueba QA""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 201 (transferencia nueva)
+* No es una repetición
+* Sale S/ 30 hacia la cuenta de Bruno
+* Responde en menos de 2 s
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-15 · Reintento con la misma clave: no cobra dos veces,Task,High,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountB}}"",
+  ""amount"": 30.0,
+  ""description"": ""Prueba QA""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 200 (repetición)
+* Marca la respuesta como repetida
+* Devuelve la misma transferencia
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-16 · La misma clave con otro monto se rechaza,Task,High,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountB}}"",
+  ""amount"": 31.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 409
+* Error en formato ProblemDetail con código IDEMPOTENCY_KEY_REUSED
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-17 · El saldo de Ana bajó solo una vez (S/ 170),Task,High,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar GET /api/v1/accounts/me con los headers: Authorization
+
+*Resultado esperado:*
+* Responde 200
+* Saldo de S/ 170 = 200 - 30
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-18 · Bruno ve el ingreso en su historial,Task,Medium,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar GET /api/v1/accounts/me/movements?page=0&size=20 con los headers: Authorization
+
+*Resultado esperado:*
+* Responde 200
+* Tiene un solo movimiento: ingreso de S/ 30 desde Ana
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-19 · Saldo insuficiente,Task,High,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountB}}"",
+  ""amount"": 171.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 422
+* Error en formato ProblemDetail con código INSUFFICIENT_FUNDS
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-20 · Supera el límite diario de S/ 500,Task,High,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountB}}"",
+  ""amount"": 471.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 422
+* Error en formato ProblemDetail con código DAILY_LIMIT_EXCEEDED
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-21 · No puede transferirse a sí misma,Task,High,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountA}}"",
+  ""amount"": 10.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 422
+* Error en formato ProblemDetail con código SAME_ACCOUNT_TRANSFER
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-22 · Cuenta destino que no existe,Task,Medium,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""00000000000000"",
+  ""amount"": 10.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 404
+* Error en formato ProblemDetail con código ACCOUNT_NOT_FOUND
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-23 · Sin Idempotency-Key se rechaza,Task,Medium,caso-de-prueba,transferencias,"*Precondiciones:* Ana con saldo S/ 200 y Bruno con saldo 0 (casos de Cuenta y recargas).
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountB}}"",
+  ""amount"": 10.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 400
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-24 · Un usuario normal no entra al panel de admin,Task,High,caso-de-prueba,administracion,"*Precondiciones:* Usuario administrador creado al arrancar la API. Bruno con cuenta activa.
+
+*Pasos:*
+1. Enviar GET /api/v1/admin/accounts con los headers: Authorization
+
+*Resultado esperado:*
+* Responde 403
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-25 · Login del administrador,Task,Medium,caso-de-prueba,administracion,"*Precondiciones:* Usuario administrador creado al arrancar la API. Bruno con cuenta activa.
+
+*Pasos:*
+1. Enviar POST /api/v1/auth/login
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""email"": ""{{adminEmail}}"",
+  ""password"": ""{{adminPassword}}""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 200
+* Devuelve un token Bearer
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-26 · Listar cuentas,Task,Medium,caso-de-prueba,administracion,"*Precondiciones:* Usuario administrador creado al arrancar la API. Bruno con cuenta activa.
+
+*Pasos:*
+1. Enviar GET /api/v1/admin/accounts?page=0&size=5 con los headers: Authorization
+
+*Resultado esperado:*
+* Responde 200
+* Respuesta paginada
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-27 · Bloquear la cuenta de Bruno,Task,Medium,caso-de-prueba,administracion,"*Precondiciones:* Usuario administrador creado al arrancar la API. Bruno con cuenta activa.
+
+*Pasos:*
+1. Enviar PATCH /api/v1/admin/accounts/{{accountB}}/status con los headers: Authorization
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""status"": ""BLOCKED""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 200
+* Queda BLOCKED
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-28 · No se puede transferir a una cuenta bloqueada,Task,High,caso-de-prueba,administracion,"*Precondiciones:* Usuario administrador creado al arrancar la API. Bruno con cuenta activa.
+
+*Pasos:*
+1. Enviar POST /api/v1/transfers con los headers: Authorization, Idempotency-Key
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""targetAccountNumber"": ""{{accountB}}"",
+  ""amount"": 5.0
+}
+{code}
+
+*Resultado esperado:*
+* Responde 422
+* Error en formato ProblemDetail con código ACCOUNT_BLOCKED
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-29 · Desbloquear la cuenta de Bruno,Task,Medium,caso-de-prueba,administracion,"*Precondiciones:* Usuario administrador creado al arrancar la API. Bruno con cuenta activa.
+
+*Pasos:*
+1. Enviar PATCH /api/v1/admin/accounts/{{accountB}}/status con los headers: Authorization
+2. Cuerpo de la petición:
+{code:json}
+{
+  ""status"": ""ACTIVE""
+}
+{code}
+
+*Resultado esperado:*
+* Responde 200
+* Vuelve a ACTIVE
+
+*Automatización:* colección qa/postman/mollet.postman_collection.json (Newman en GitHub Actions).
+*Resultado de la ejecución:* Pasó (14/12/2026, entorno local con Docker y CI)."
+CP-30 · Estrés: 50 usuarios transfiriendo a la vez (k6),Task,High,caso-de-prueba,rendimiento,"*Objetivo:* verificar que las transferencias concurrentes no generan errores ni descuadres de saldo.
+
+*Escenario:* 20 cuentas con S/ 100 cada una; de 0 a 50 usuarios virtuales transfiriendo S/ 0.01 entre ellas durante 80 s.
+
+*Criterios de aceptación:*
+* Errores HTTP < 1 %
+* p95 de las transferencias < 800 ms
+* La suma de saldos al final es S/ 2000.00
+* Ningún saldo negativo
+
+*Resultado (14/12/2026, local):* 17 485 transferencias, 0 % de errores, p95 = 244 ms, suma S/ 2000.00, 0 saldos negativos. *Pasó.*
+
+*Script:* qa/k6/transferencias-estres.js"
