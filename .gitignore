@@ -20,3 +20,6 @@ bin/
 .DS_Store
 Thumbs.db
 *.log
+
+# Reportes de Newman/k6 generados en local
+qa/reports/

@@ -38,6 +38,7 @@ PostgreSQL real y comprueba que pasen exactamente las que alcanza el saldo.
 - **Spring Security + OAuth2 Resource Server**: JWT firmado (HS256), roles `USER` y `ADMIN`
 - **MapStruct** para mapear entidades a DTOs · **springdoc-openapi** (Swagger UI)
 - **JUnit 5 + Mockito** (unitarias) · **Testcontainers** (integración con PostgreSQL real)
+- **Postman + Newman** (pruebas de API en el CI) · **k6** (prueba de estrés)
 - **Docker** multi-stage · **docker-compose** · **GitHub Actions** · desplegado en **Render + Neon**
 
 ## Arquitectura
@@ -179,8 +180,10 @@ Admin local: `admin@mollet.dev` / `Admin12345` (solo en desarrollo; en producci�
 |---|---|
 | Unitarias (`*Test`) | Reglas de `Account` y `TransferService`: saldo, límite diario (zona Lima), idempotencia, orden de bloqueo, cuentas bloqueadas; registro y login |
 | Integración (`*IT`) | Flujo HTTP completo con JWT, validaciones, formato de errores, 401/403, paginación, admin, **concurrencia** y **deadlocks** |
+| API (Postman + Newman) | 29 peticiones y 62 validaciones contra la API levantada con Docker: registro, login, recargas, transferencias, idempotencia, reglas de negocio y roles |
+| Estrés (k6) | 50 usuarios transfiriendo a la vez: 17 485 transferencias, 0 % de errores, p95 de 244 ms y el dinero se conserva |
 
-CI en GitHub Actions ejecuta `./mvnw verify` y construye la imagen Docker en cada push.
+CI en GitHub Actions ejecuta `./mvnw verify`, construye la imagen Docker y corre la colección de Postman con Newman en cada push. Detalle y comandos de las pruebas de API y de estrés en [`qa/`](qa/README.md).
 
 ## Configuración y perfiles
 
